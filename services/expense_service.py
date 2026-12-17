@@ -21,9 +21,56 @@ def create_expense(db: Session, expense: ExpenseCreate):
     return db_expense
 
 
-def get_all_expenses(db: Session):
-    return db.query(Expense).all()
 
+def get_all_expenses(
+    db: Session,
+    skip: int = 0,
+    limit: int = 10,
+    category: str | None = None
+):
+    query = db.query(Expense)
+
+    if category:
+        query = query.filter(Expense.category == category)
+
+    return query.order_by(Expense.id.asc()).offset(skip).limit(limit).all()
+
+
+
+def update_expense(
+    db: Session,
+    expense_id: int,
+    expense_data: ExpenseCreate
+):
+    expense = get_expense_by_id(db, expense_id)
+
+    if expense is None:
+        return None
+
+    expense.title = expense_data.title
+    expense.amount = expense_data.amount
+    expense.category = expense_data.category
+    expense.description = expense_data.description
+
+    if expense_data.expense_date is not None:
+        expense.expense_date = expense_data.expense_date
+
+    db.commit()
+    db.refresh(expense)
+
+    return expense
+
+
+def delete_expense(db: Session, expense_id: int):
+    expense = get_expense_by_id(db, expense_id)
+
+    if expense is None:
+        return None
+
+    db.delete(expense)
+    db.commit()
+
+    return expense
 
 def get_expense_by_id(db: Session, expense_id: int):
     return db.query(Expense).filter(Expense.id == expense_id).first()

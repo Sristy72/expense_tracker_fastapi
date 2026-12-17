@@ -3,7 +3,7 @@ from fastapi import FastAPI
 
 from core.config import settings
 from database import Base, engine
-from routers.expense import router as expense_router
+from routers.expense_api import router as expense_router
 
 # Import the model so SQLAlchemy knows about the table.
 
