@@ -21,6 +21,7 @@ def create_expense(db: Session, expense: ExpenseCreate):
     return db_expense
 
 
+<<<<<<< HEAD
 
 def get_all_expenses(
     db: Session,
@@ -71,6 +72,11 @@ def delete_expense(db: Session, expense_id: int):
     db.commit()
 
     return expense
+=======
+def get_all_expenses(db: Session):
+    return db.query(Expense).all()
+
+>>>>>>> 5d8c0d17885d19d06931e2e1dfc74c974c3929aa
 
 def get_expense_by_id(db: Session, expense_id: int):
     return db.query(Expense).filter(Expense.id == expense_id).first()
