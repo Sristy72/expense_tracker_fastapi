@@ -2,7 +2,8 @@
 from sqlalchemy.orm import Session
 
 from models import Expense
-from schemas.expense import ExpenseCreate
+from schemas.expense import ExpenseCreate, ExpenseUpdate
+from sqlalchemy import func
 
 
 def create_expense(db: Session, expense: ExpenseCreate):
@@ -21,7 +22,6 @@ def create_expense(db: Session, expense: ExpenseCreate):
     return db_expense
 
 
-<<<<<<< HEAD
 
 def get_all_expenses(
     db: Session,
@@ -72,11 +72,78 @@ def delete_expense(db: Session, expense_id: int):
     db.commit()
 
     return expense
-=======
-def get_all_expenses(db: Session):
-    return db.query(Expense).all()
-
->>>>>>> 5d8c0d17885d19d06931e2e1dfc74c974c3929aa
 
 def get_expense_by_id(db: Session, expense_id: int):
     return db.query(Expense).filter(Expense.id == expense_id).first()
+
+
+def get_expense_summary(db: Session):
+    total_amount = db.query(
+        func.coalesce(func.sum(Expense.amount), 0)
+    ).scalar()
+
+    total_expenses = db.query(
+        func.count(Expense.id)
+    ).scalar()
+
+    category_results = (
+        db.query(
+            Expense.category,
+            func.sum(Expense.amount).label("total")
+        )
+        .group_by(Expense.category)
+        .all()
+    )
+
+    highest_expense = (
+        db.query(Expense)
+        .order_by(Expense.amount.desc())
+        .first()
+    )
+
+    category_summary = [
+        {
+            "category": category,
+            "total": total
+        }
+        for category, total in category_results
+    ]
+
+    highest_expense_data = None
+
+    if highest_expense:
+        highest_expense_data = {
+            "id": highest_expense.id,
+            "title": highest_expense.title,
+            "amount": highest_expense.amount,
+            "category": highest_expense.category
+        }
+
+    return {
+        "total_amount": total_amount,
+        "total_expenses": total_expenses,
+        "category_summary": category_summary,
+        "highest_expense": highest_expense_data
+    }
+
+
+def partially_update_expense(
+    db: Session,
+    expense_id: int,
+    expense_data: ExpenseUpdate
+):
+    expense = get_expense_by_id(db, expense_id)
+
+    if expense is None:
+        return None
+
+    update_data = expense_data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(expense, field, value)
+
+    db.commit()
+    db.refresh(expense)
+
+    return expense
+
