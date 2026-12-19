@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from core.config import settings
 from database import Base, engine
 from routers.expense_api import router as expense_router
+from routers.category_api import router as category_router
+from schemas import category
 
 Base.metadata.create_all(bind=engine)
 
@@ -15,3 +17,4 @@ app = FastAPI(
 )
 
 app.include_router(expense_router)
+app.include_router(category_router)

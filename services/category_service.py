@@ -5,9 +5,19 @@ from models import Category
 from schemas.category import CategoryCreate
 
 
+
 def create_category(db: Session, category_data: CategoryCreate):
+    category_name = category_data.name.strip()
+
+    existing_category = db.query(Category).filter(
+        Category.name.ilike(category_name)
+    ).first()
+
+    if existing_category:
+        return None
+
     category = Category(
-        name=category_data.name,
+        name=category_name,
         description=category_data.description
     )
 
@@ -16,6 +26,7 @@ def create_category(db: Session, category_data: CategoryCreate):
     db.refresh(category)
 
     return category
+
 
 
 def get_all_categories(db: Session):
