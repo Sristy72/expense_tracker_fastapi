@@ -5,8 +5,6 @@ from core.config import settings
 from database import Base, engine
 from routers.expense_api import router as expense_router
 
-# Import the model so SQLAlchemy knows about the table.
-
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
@@ -17,13 +15,3 @@ app = FastAPI(
 )
 
 app.include_router(expense_router)
-
-
-@app.get("/")
-def root():
-    return {"message": "Welcome to Expense Tracker API"}
-
-
-@app.get("/health")
-def health_check():
-    return {"status": "healthy"}
