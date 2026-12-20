@@ -1,6 +1,6 @@
 
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CategoryInfo(BaseModel):
@@ -12,16 +12,16 @@ class CategoryInfo(BaseModel):
 
 
 class ExpenseCreate(BaseModel):
-    title: str
-    amount: float
+    title: str = Field(min_length=1, max_length=150)
+    amount: float = Field(gt=0)
     category_id: int
     description: str | None = None
     expense_date: datetime | None = None
 
 
 class ExpenseUpdate(BaseModel):
-    title: str | None = None
-    amount: float | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=150)
+    amount: float | None = Field(default=None, gt=0)
     category_id: int | None = None
     description: str | None = None
     expense_date: datetime | None = None
