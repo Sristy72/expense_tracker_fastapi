@@ -6,8 +6,12 @@ from schemas.category import CategoryCreate
 
 
 
+
 def create_category(db: Session, category_data: CategoryCreate):
     category_name = category_data.name.strip()
+
+    if not category_name:
+        return None
 
     existing_category = db.query(Category).filter(
         Category.name.ilike(category_name)
@@ -26,6 +30,7 @@ def create_category(db: Session, category_data: CategoryCreate):
     db.refresh(category)
 
     return category
+
 
 
 
