@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from models import Category
-from schemas.category import CategoryCreate, CategoryUpdate
+from schemas.category import CategoryCreate, CategoryUpdate, CategoryPartialUpdate
 
 
 
@@ -88,3 +88,43 @@ def delete_category(db: Session, category_id: int):
     db.commit()
 
     return True
+
+
+def partially_update_category(
+    db: Session,
+    category_id: int,
+    category_data: CategoryPartialUpdate
+):
+    category = get_category_by_id(db, category_id)
+
+    if category is None:
+        return None
+
+    update_data = category_data.model_dump(exclude_unset=True)
+
+    if not update_data:
+        return False
+
+    if "name" in update_data:
+        category_name = update_data["name"].strip()
+
+        if not category_name:
+            return False
+
+        existing_category = db.query(Category).filter(
+            Category.name.ilike(category_name),
+            Category.id != category_id
+        ).first()
+
+        if existing_category:
+            return False
+
+        update_data["name"] = category_name
+
+    for field, value in update_data.items():
+        setattr(category, field, value)
+
+    db.commit()
+    db.refresh(category)
+
+    return category
