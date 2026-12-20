@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from core.dependencies import get_db
 from schemas.expense import ExpenseCreate, ExpenseResponse, ExpenseUpdate
 from services import expense_service
+from datetime import datetime
 
 router = APIRouter(
     prefix="/expenses",
@@ -17,25 +18,50 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED
 )
 def create_expense(
-    expense: ExpenseCreate,
-    db: Session = Depends(get_db)
+        expense: ExpenseCreate,
+        db: Session = Depends(get_db)
 ):
-    return expense_service.create_expense(db, expense)
+    created_expense = expense_service.create_expense(db, expense)
+
+    if created_expense is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Category not found"
+        )
+
+    return created_expense
 
 
-@router.get("/", response_model=list[ExpenseResponse])
+
+
+@router.get(
+    "/",
+    response_model=list[ExpenseResponse]
+)
 def get_all_expenses(
-    skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=10, ge=1, le=100),
-    category: str | None = None,
+    skip: int = 0,
+    limit: int = 10,
+    category_id: int | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
     db: Session = Depends(get_db)
 ):
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date"
+        )
+
     return expense_service.get_all_expenses(
-        db,
+        db=db,
         skip=skip,
         limit=limit,
-        category=category
+        category_id=category_id,
+        start_date=start_date,
+        end_date=end_date
     )
+
+
 
 
 @router.get("/summary")
@@ -48,8 +74,8 @@ def get_expense_summary(db: Session = Depends(get_db)):
     response_model=ExpenseResponse
 )
 def get_expense(
-    expense_id: int,
-    db: Session = Depends(get_db)
+        expense_id: int,
+        db: Session = Depends(get_db)
 ):
     expense = expense_service.get_expense_by_id(db, expense_id)
 
@@ -62,15 +88,14 @@ def get_expense(
     return expense
 
 
-
 @router.put(
     "/{expense_id}",
     response_model=ExpenseResponse
 )
 def update_expense(
-    expense_id: int,
-    expense_data: ExpenseCreate,
-    db: Session = Depends(get_db)
+        expense_id: int,
+        expense_data: ExpenseCreate,
+        db: Session = Depends(get_db)
 ):
     expense = expense_service.update_expense(
         db,
@@ -92,8 +117,8 @@ def update_expense(
     status_code=status.HTTP_204_NO_CONTENT
 )
 def delete_expense(
-    expense_id: int,
-    db: Session = Depends(get_db)
+        expense_id: int,
+        db: Session = Depends(get_db)
 ):
     expense = expense_service.delete_expense(db, expense_id)
 
@@ -104,15 +129,14 @@ def delete_expense(
         )
 
 
-
 @router.patch(
     "/{expense_id}",
     response_model=ExpenseResponse
 )
 def partially_update_expense(
-    expense_id: int,
-    expense_data: ExpenseUpdate,
-    db: Session = Depends(get_db)
+        expense_id: int,
+        expense_data: ExpenseUpdate,
+        db: Session = Depends(get_db)
 ):
     update_data = expense_data.model_dump(exclude_unset=True)
 

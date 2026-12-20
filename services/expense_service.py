@@ -1,16 +1,24 @@
 
 from sqlalchemy.orm import Session
 
-from models import Expense
+from models import Expense, Category
 from schemas.expense import ExpenseCreate, ExpenseUpdate
 from sqlalchemy import func
+from datetime import datetime
 
 
 def create_expense(db: Session, expense: ExpenseCreate):
+    category = db.query(Category).filter(
+        Category.id == expense.category_id
+    ).first()
+
+    if category is None:
+        return None
+
     db_expense = Expense(
         title=expense.title,
         amount=expense.amount,
-        category=expense.category,
+        category=category,
         description=expense.description,
         expense_date=expense.expense_date
     )
@@ -22,35 +30,47 @@ def create_expense(db: Session, expense: ExpenseCreate):
     return db_expense
 
 
-
 def get_all_expenses(
     db: Session,
     skip: int = 0,
     limit: int = 10,
-    category: str | None = None
+    category_id: int | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None
 ):
     query = db.query(Expense)
 
-    if category:
-        query = query.filter(Expense.category == category)
+    if category_id is not None:
+        query = query.filter(Expense.category_id == category_id)
 
-    return query.order_by(Expense.id.asc()).offset(skip).limit(limit).all()
+    if start_date is not None:
+        query = query.filter(Expense.expense_date >= start_date)
+
+    if end_date is not None:
+        query = query.filter(Expense.expense_date <= end_date)
+
+    return (
+        query
+        .order_by(Expense.expense_date.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
 
 
 
-def update_expense(
-    db: Session,
-    expense_id: int,
-    expense_data: ExpenseCreate
-):
+def update_expense(db: Session, expense_id: int, expense_data: ExpenseCreate):
     expense = get_expense_by_id(db, expense_id)
 
     if expense is None:
         return None
 
+    if not category_exists(db, expense_data.category_id):
+        return None
+
     expense.title = expense_data.title
     expense.amount = expense_data.amount
-    expense.category = expense_data.category
+    expense.category_id = expense_data.category_id
     expense.description = expense_data.description
 
     if expense_data.expense_date is not None:
@@ -127,17 +147,18 @@ def get_expense_summary(db: Session):
     }
 
 
-def partially_update_expense(
-    db: Session,
-    expense_id: int,
-    expense_data: ExpenseUpdate
-):
+
+def partially_update_expense(db: Session, expense_id: int, expense_data: ExpenseUpdate):
     expense = get_expense_by_id(db, expense_id)
 
     if expense is None:
         return None
 
     update_data = expense_data.model_dump(exclude_unset=True)
+
+    if "category_id" in update_data:
+        if not category_exists(db, update_data["category_id"]):
+            return None
 
     for field, value in update_data.items():
         setattr(expense, field, value)
@@ -147,3 +168,8 @@ def partially_update_expense(
 
     return expense
 
+
+def category_exists(db: Session, category_id: int) -> bool:
+    return db.query(Category).filter(
+        Category.id == category_id
+    ).first() is not None
